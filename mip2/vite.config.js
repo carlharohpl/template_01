@@ -91,7 +91,8 @@ function localCreativePreview() {
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [localMraidFallback(), localCreativePreview(), react(), tailwindcss(), viteSingleFile({ removeViteModuleLoader: true }), base64Packaging({
-    // Discover language keys from reachable translations dictionaries; otherwise en.
+    // Discover language keys from reachable translations dictionaries.
+    // Unknown language signals require review; no dictionaries/signals defaults to en.
     // Explicit arrays remain available for formats that cannot be inspected statically.
     gameplay: "auto",
     // Optional project-relative end-card paths mapped to explicit language arrays.
