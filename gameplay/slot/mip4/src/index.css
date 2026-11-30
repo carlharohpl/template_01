@@ -1,0 +1,170 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Smile";
+  src: url("./assets/font/Smile-Bold.otf") format("opentype");
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+}
+
+html, body { background: #ff7a38; }
+.honey-background { background: linear-gradient(to bottom, #ff7a38 0%, #ff5400 67.16%, #993200 78.1%, #fff 78.1%, #fff 100%); }
+
+@keyframes logo-arrive {
+  from { opacity: 0; transform: translateY(-34px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes headline-arrive {
+  from { opacity: 0; transform: translateY(35px); clip-path: inset(100% 0 0); }
+  to { opacity: 1; transform: none; clip-path: inset(0); }
+}
+@keyframes machine-arrive {
+  0% { opacity: 0; transform: perspective(1600px) translateY(130px) rotateX(9deg) scale(.97); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes reflection-arrive {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes bee-arrive {
+  from { opacity: 0; transform: scale(.76); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes lever-arrive {
+  0% { opacity: 0; transform: rotate(-9deg); }
+  80% { opacity: 1; transform: rotate(1deg); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes light-on {
+  0% { opacity: 0; filter: brightness(1); }
+  50% { opacity: .9; filter: brightness(1.6); }
+  100% { opacity: 0; filter: brightness(1); }
+}
+@keyframes reel-left-arrive {
+  0% { opacity: 0; transform: translateY(calc(var(--reel-start) - 65px)); }
+  78% { opacity: 1; transform: translateY(calc(var(--reel-start) + 5px)); }
+  100% { opacity: 1; transform: translateY(var(--reel-start)); }
+}
+@keyframes reel-center-arrive {
+  0% { opacity: 0; transform: translateY(calc(var(--reel-start) + 80px)) scale(.94); }
+  82% { opacity: 1; transform: translateY(calc(var(--reel-start) - 4px)) scale(1); }
+  100% { opacity: 1; transform: translateY(var(--reel-start)); }
+}
+@keyframes reel-right-arrive {
+  0% { opacity: 0; transform: translateY(calc(var(--reel-start) - 45px)) rotate(-3deg); }
+  76% { opacity: 1; transform: translateY(calc(var(--reel-start) + 3px)) rotate(.3deg); }
+  100% { opacity: 1; transform: translateY(var(--reel-start)); }
+}
+@keyframes cta-arrive {
+  from { opacity: 0; transform: translateY(44px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes scale-pulse {
+  0%, 100% { scale: 1; }
+  50% { scale: 1.2; }
+}
+.logo-entrance { animation: logo-arrive 520ms cubic-bezier(.2,.7,.2,1) both; }
+.ready-headline { animation: headline-arrive 550ms 100ms cubic-bezier(.2,.7,.2,1) both; }
+.machine-body { animation: machine-arrive 780ms 200ms cubic-bezier(.2,.65,.25,1) both; }
+.machine-reflection { animation: reflection-arrive 650ms 600ms ease-out both; }
+.machine-lever { transform-origin: 50% 75%; animation: lever-arrive 650ms 360ms ease-out both; }
+.bee-entrance { animation: bee-arrive 500ms 450ms ease-out both; }
+.machine-light { clip-path: circle(2.7% at var(--light-x) var(--light-y)); animation: light-on 450ms var(--light-delay) ease-out both; }
+.reel-entrance-0 { animation: reel-left-arrive 500ms 450ms cubic-bezier(.2,.7,.3,1) both; }
+.reel-entrance-1 { animation: reel-center-arrive 540ms 530ms cubic-bezier(.2,.7,.3,1) both; }
+.reel-entrance-2 { animation: reel-right-arrive 500ms 610ms cubic-bezier(.2,.7,.3,1) both; }
+.animate-scale-pulse { animation: scale-pulse 1.6s ease-in-out infinite; }
+.cta-entrance.animate-scale-pulse { animation: cta-arrive 500ms 650ms cubic-bezier(.2,.7,.2,1) both, scale-pulse 1.6s 1150ms ease-in-out infinite; }
+.scene-preparing .entrance-asset { animation-play-state: paused; }
+.scene-inactive *, .scene-inactive .reel-spinning .reel-symbol { animation-play-state: paused; }
+
+/* Guide and press share a cycle without emitting input or sound. */
+@keyframes hand-tap {
+  0%, 100% { opacity: 0; transform: translate(65px,65px) rotate(8deg) scale(1); }
+  18% { opacity: 1; transform: translate(30px,10px) rotate(3deg) scale(1); }
+  36% { opacity: 1; transform: translate(-25px,-25px) rotate(-3deg) scale(1); }
+  44% { opacity: 1; transform: translate(-22px,-19px) rotate(-5deg) scale(.94,.97); }
+  54% { opacity: 1; transform: translate(-25px,-25px) rotate(-3deg) scale(1); }
+  80% { opacity: 0; transform: translate(40px,40px) rotate(4deg) scale(1); }
+}
+@keyframes lever-pull {
+  0% { transform: none; }
+  32% { transform: translateY(85px) rotate(16deg); }
+  78% { transform: translateY(-4px) rotate(-1.5deg); }
+  100% { transform: none; }
+}
+.hand-guidance { animation: hand-tap 2600ms ease-in-out infinite both; }
+.hand-hidden { visibility: hidden; animation-play-state: paused; }
+[data-phase="spinning"] .machine-lever { animation: lever-pull 620ms cubic-bezier(.2,.7,.3,1) both; }
+[data-phase="win-feedback"] .machine-body, [data-phase="win-feedback"] .machine-lever { animation: none; }
+
+/* Full-canvas clips preserve each product's independent canvas coordinates. */
+.reel-window-0 { clip-path: inset(1025px 689px 524px 181px round 35px 35px 25px 25px); --reel-duration: 2400ms; --reel-delay: 0ms; }
+.reel-window-1 { clip-path: inset(1025px 473px 524px 411px round 24px 24px 16px 16px); --reel-duration: 2750ms; --reel-delay: 70ms; }
+.reel-window-2 { clip-path: inset(1025px 265px 524px 627px round 35px 35px 25px 25px); --reel-duration: 3100ms; --reel-delay: 140ms; }
+@keyframes reel-spin {
+  0% { transform: translateY(var(--reel-start)); animation-timing-function: cubic-bezier(.45,0,.8,.5); }
+  17% { transform: translateY(var(--reel-accelerate)); animation-timing-function: linear; }
+  62% { transform: translateY(var(--reel-brake)); animation-timing-function: cubic-bezier(.18,.62,.28,1); }
+  94% { transform: translateY(7px); animation-timing-function: cubic-bezier(.2,.7,.3,1); }
+  100% { transform: none; }
+}
+@keyframes reel-motion-blur { 0%,88%,100% { filter: blur(0); } 20%,60% { filter: blur(1.4px); } }
+.reel-symbol { transform: translateY(var(--reel-start)); }
+.reel-spinning { animation: reel-motion-blur var(--reel-duration) var(--reel-delay) linear both; }
+.reel-spinning .reel-symbol { animation: reel-spin var(--reel-duration) var(--reel-delay) linear both; }
+.reel-settled .reel-symbol { transform: none; }
+@keyframes symbol-feedback { 0%,100% { scale: 1; } 38% { scale: 1.055; } 70% { scale: .995; } }
+.reel-settled .symbol-feedback { animation: symbol-feedback 460ms ease-out both; }
+
+.spin-headline { visibility: hidden; }
+@keyframes offer-dots {
+  0%, 70%, 100% { opacity: .18; }
+  30%, 45% { opacity: 1; }
+}
+.offer-dot-two { --dot-delay: 160ms; }
+.offer-dot-three { --dot-delay: 320ms; }
+[data-phase="spinning"] .offer-dot { animation: offer-dots 1200ms var(--dot-delay, 0ms) ease-in-out infinite both; }
+[data-phase="spinning"] .spin-headline, [data-phase="win-feedback"] .spin-headline { visibility: visible; animation: headline-arrive 380ms ease-out both; }
+[data-phase="spinning"] .ready-headline, [data-phase="win-feedback"] .ready-headline,
+[data-phase="transition"] .ready-headline, [data-phase="reward-preparing"] .ready-headline,
+[data-phase="reward"] .ready-headline { visibility: hidden; }
+@keyframes machine-leave { from { opacity: 1; } to { opacity: 0; transform: translateY(35px); } }
+[data-phase="transition"] .machine-body, [data-phase="transition"] .machine-lever,
+[data-phase="transition"] .bee-entrance, [data-phase="transition"] .reel-window { animation: machine-leave 350ms ease-in both; }
+[data-phase="transition"] .machine-reflection, [data-phase="transition"] .machine-light { visibility: hidden; }
+
+@keyframes reward-heading { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
+@keyframes reward-offer {
+  0% { opacity: 0; transform: scale(.84); }
+  78% { opacity: 1; transform: scale(1.025); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes countdown-arrive { from { opacity: 0; transform: translateY(36px); } to { opacity: 1; transform: none; } }
+@keyframes product-arrive {
+  0% { opacity: 0; transform: translateY(120px) scale(.88) rotate(-3deg); }
+  80% { opacity: 1; transform: translateY(-4px) scale(1.008); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes product-float {
+  0%,100% { transform: none; }
+  25% { transform: translate(5px,-14px) rotate(.6deg); }
+  50% { transform: translate(0,-22px); }
+  75% { transform: translate(-5px,-12px) rotate(-.6deg); }
+}
+.reward-heading { animation: reward-heading 450ms ease-out both; }
+.reward-offer { animation: reward-offer 650ms 100ms cubic-bezier(.2,.7,.3,1) both; }
+.countdown-panel, .countdown-label, .countdown-box, .countdown-digit { animation: countdown-arrive 500ms 250ms ease-out both; }
+.reward-product { animation: product-arrive 900ms 300ms cubic-bezier(.2,.65,.25,1) both, product-float 4.4s 1200ms ease-in-out infinite; }
+.reward-unselected { visibility: hidden; animation-play-state: paused; }
+[data-phase]:not([data-phase="reward"]) .reward-asset { visibility: hidden; animation-play-state: paused; }
+
+/* The separate end-scene scaffold retains its existing fade. */
+.gameplay-handoff { opacity: 1; transition: opacity 500ms ease-out; }
+.gameplay-handoff.is-hidden { opacity: 0; pointer-events: none; }
+.end-scene-fade { opacity: 0; transition: opacity 500ms ease-out; }
+.end-scene-fade.is-visible { opacity: 1; }
+
+/* Last in the cascade so gameplay shorthands cannot override host pauses. */
+.scene-inactive [class], .scene-inactive .reel-spinning .reel-symbol { animation-play-state: paused; }

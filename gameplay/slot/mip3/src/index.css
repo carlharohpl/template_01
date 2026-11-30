@@ -1,0 +1,123 @@
+@import "tailwindcss";
+
+html, body { background: #030600; }
+@keyframes logo-arrive {
+  from { opacity: 0; transform: translateY(-32px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes headline-arrive {
+  0% { opacity: 0; transform: perspective(1300px) translateY(25px) rotateX(-16deg) scale(.94); }
+  78% { opacity: 1; transform: perspective(1300px) scale(1.012); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes support-arrive {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes tagline-arrive {
+  from { opacity: 0; transform: translateX(-16px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes machine-arrive {
+  from { opacity: 0; transform: perspective(1600px) translateY(115px) rotateX(8deg) scale(.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes control-arrive {
+  0% { opacity: 0; transform: scale(.82); }
+  78% { opacity: 1; transform: scale(1.025); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes reel-left-arrive {
+  0% { opacity: 0; transform: translateY(-75px); }
+  78% { opacity: 1; transform: translateY(5px); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes reel-center-arrive {
+  0% { opacity: 0; transform: translateY(82px) scale(.96); }
+  80% { opacity: 1; transform: translateY(-4px) scale(1); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes reel-right-arrive {
+  0% { opacity: 0; transform: translateY(-50px) rotate(-2deg); }
+  80% { opacity: 1; transform: translateY(3px) rotate(.2deg); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes cta-arrive {
+  from { opacity: 0; transform: translateY(40px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes scale-pulse { 0%,100% { scale: 1; } 50% { scale: 1.2; } }
+.logo-entrance { animation: logo-arrive 520ms cubic-bezier(.2,.7,.2,1) both; }
+.headline-entrance { animation: headline-arrive 680ms 100ms cubic-bezier(.2,.7,.2,1) both; }
+.support-entrance { animation: support-arrive 480ms 250ms ease-out both; }
+.tagline-entrance { animation: tagline-arrive 480ms 340ms ease-out both; }
+.machine-body { animation: machine-arrive 780ms 200ms cubic-bezier(.2,.65,.25,1) both; }
+.control-entrance { animation: control-arrive 500ms 640ms ease-out both; }
+.reel-entrance-0 { animation: reel-left-arrive 500ms 450ms cubic-bezier(.2,.7,.3,1) both; }
+.reel-entrance-1 { animation: reel-center-arrive 540ms 530ms cubic-bezier(.2,.7,.3,1) both; }
+.reel-entrance-2 { animation: reel-right-arrive 500ms 610ms cubic-bezier(.2,.7,.3,1) both; }
+.animate-scale-pulse { animation: scale-pulse 1.6s ease-in-out infinite; }
+.cta-entrance.animate-scale-pulse { animation: cta-arrive 500ms 650ms ease-out both, scale-pulse 1.6s 1150ms ease-in-out infinite; }
+
+/* Reuse the supplied illuminated frame; only its opacity changes. */
+@keyframes light-arrive { 0% { opacity: 0; } 55% { opacity: .35; } 100% { opacity: .08; } }
+@keyframes neon-running { 0%,100% { opacity: .08; } 50% { opacity: .28; } }
+.machine-light { opacity: .08; mix-blend-mode: screen; animation: light-arrive 900ms 550ms ease-out both; }
+[data-phase="spinning"] .machine-light { animation: neon-running 1400ms ease-in-out infinite; }
+[data-phase="stopping"] .machine-light { animation: neon-running 900ms ease-in-out infinite; }
+[data-phase="win-feedback"] .machine-light, [data-phase="complete"] .machine-light { opacity: 0; animation: none; }
+@keyframes control-press { 0%,100% { scale: 1; } 45% { scale: .94; } }
+[data-phase="stopping"] .control-entrance { animation: control-press 240ms ease-out both; }
+
+/* Full-canvas clipping retains independent coordinates for every symbol image. */
+.reel-window-0 { clip-path: inset(840px 646px 680px 272px round 18px); --acceleration: 720ms; --cycle: 360ms; --brake-duration: 1000ms; }
+.reel-window-1 { clip-path: inset(840px 458px 680px 460px round 18px); --acceleration: 780ms; --cycle: 390ms; --brake-duration: 1330ms; }
+.reel-window-2 { clip-path: inset(840px 270px 680px 648px round 18px); --acceleration: 840ms; --cycle: 420ms; --brake-duration: 1660ms; }
+@keyframes reel-accelerate {
+  from { transform: translateY(0); }
+  to { transform: translateY(516px); }
+}
+@keyframes reel-cycle {
+  from { transform: translateY(516px); }
+  to { transform: translateY(1032px); }
+}
+@keyframes reel-brake {
+  0% { transform: translateY(var(--stop-from)); }
+  100% { transform: translateY(var(--stop-to)); }
+}
+@keyframes blur-in { from { filter: blur(0); } to { filter: blur(1px); } }
+@keyframes blur-out { 0%,35% { filter: blur(1px); } 80%,100% { filter: blur(0); } }
+.reel-spinning .reel-symbol { animation: reel-accelerate var(--acceleration) cubic-bezier(.333333,0,.666667,.333333) both, reel-cycle var(--cycle) var(--acceleration) linear infinite; }
+.reel-spinning { animation: blur-in var(--acceleration) ease-in both; }
+.reel-stopping .reel-symbol { animation: reel-brake var(--brake-duration) cubic-bezier(.18,var(--brake-y,.5),.55,1) both; }
+.reel-stopping { animation: blur-out var(--brake-duration) ease-out both; }
+.reel-settled .reel-symbol { transform: translateY(var(--stop-to)); }
+@keyframes symbol-win {
+  0%,100% { transform: translateY(var(--stop-to)) scale(1); }
+  42% { transform: translateY(calc(var(--stop-to) - 6px)) scale(1.01); }
+}
+.reel-settled .symbol-winning { animation: symbol-win 420ms ease-in-out both; }
+
+/* The guide is decorative: its press never dispatches input or plays audio. */
+@keyframes hand-tap {
+  0%,100% { opacity: 0; transform: translate(90px,80px) rotate(9deg); }
+  18% { opacity: 1; transform: translate(48px,36px) rotate(5deg); }
+  36% { opacity: 1; transform: none; }
+  44% { opacity: 1; transform: translate(2px,3px) rotate(-3deg) scale(.94); }
+  54% { opacity: 1; transform: none; }
+  82% { opacity: 0; transform: translate(80px,65px) rotate(7deg); }
+}
+@keyframes guide-press { 0%,36%,54%,100% { scale: 1; } 44% { scale: .96; } }
+@keyframes guide-machine-press { 0%,36%,54%,100% { opacity: .08; } 44% { opacity: .3; } }
+.hand-guidance { transform-origin: 8% 5%; animation: hand-tap 2600ms ease-in-out infinite both; }
+.hand-hidden { visibility: hidden; animation: none; }
+[data-phase="ready"][data-guide="true"] .machine-light { animation: guide-machine-press 2600ms ease-in-out infinite; }
+[data-phase="spinning"][data-guide="true"] .control-entrance { animation: guide-press 2600ms ease-in-out infinite; }
+[data-phase="complete"] .control-entrance, [data-phase="win-feedback"] .control-entrance { animation: none; }
+
+/* The separate end-scene scaffold retains its existing fade. */
+.gameplay-handoff { opacity: 1; transition: opacity 500ms ease-out; }
+.gameplay-handoff.is-hidden { opacity: 0; pointer-events: none; }
+.end-scene-fade { opacity: 0; transition: opacity 500ms ease-out; }
+.end-scene-fade.is-visible { opacity: 1; }
+.scene-preparing .entrance-asset, .scene-inactive [class] { animation-play-state: paused; }
