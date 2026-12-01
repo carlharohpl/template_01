@@ -1,0 +1,146 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Source Sans Pro";
+  src: url("./assets/fonts/source-sans-pro.bold.woff") format("woff");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+
+.meal-card { transition: none; }
+.meal-card.is-offscreen { visibility: hidden; }
+.is-settling .meal-card:not(.is-offscreen) { transition: transform 380ms cubic-bezier(0.2, 0.7, 0.25, 1); }
+.is-dragging { cursor: grabbing; }
+.meal-card.meal-selected { animation: meal-select 420ms ease-in-out both; }
+
+@keyframes meal-select {
+  0%, 100% { scale: 1; }
+  25% { scale: 0.94; }
+  65% { scale: 1.045; }
+}
+
+.scene-completing [data-entrance]:not(.meal-selected),
+.scene-completing .animate-scale-pulse { animation-play-state: paused; }
+.scene-completing [data-cta] { display: none; pointer-events: none; }
+
+.guide-hand { opacity: 0; }
+.is-guiding .guide-hand { opacity: 1; }
+.is-guiding.guide-tap .guide-hand { animation: hand-tap 1.4s ease-in-out both; }
+.is-guiding.guide-swipe .guide-hand { animation: hand-swipe 2.4s ease-in-out both; }
+.is-guiding.guide-swipe .hand-entering {
+  animation: hand-arrive 500ms ease-out 180ms both, hand-swipe 2.4s ease-in-out both;
+}
+
+.is-dragging .guide-hand { visibility: hidden; }
+
+@keyframes hand-tap {
+  0%, 100% { opacity: 0; transform: scale(1); }
+  15%, 75% { opacity: 1; transform: scale(1); }
+  45% { opacity: 1; transform: scale(0.85); }
+}
+
+@keyframes hand-arrive {
+  from { opacity: 0; translate: var(--guide-anchor, 0%) 32px; }
+  to { opacity: 1; translate: var(--guide-anchor, 0%) 0; }
+}
+
+@keyframes hand-swipe {
+  0%, 100% { opacity: 0; transform: translateX(calc(-0.22 * var(--step, 780px) * var(--guide-direction, -1))); }
+  12% { opacity: 1; transform: translateX(calc(-0.22 * var(--step, 780px) * var(--guide-direction, -1))); }
+  65%, 75% { opacity: 1; transform: translateX(calc(0.22 * var(--step, 780px) * var(--guide-direction, -1))); }
+  90% { opacity: 0; transform: translateX(calc(0.22 * var(--step, 780px) * var(--guide-direction, -1))); }
+}
+
+.entrance-logo { animation: logo-arrive 560ms ease-out both; }
+.entrance-heading { animation: heading-arrive 660ms cubic-bezier(0.16, 1, 0.3, 1) 90ms both; }
+.entrance-meal { animation: meal-arrive 700ms ease-out 140ms backwards; }
+.entrance-choices { animation: choices-arrive 560ms ease-out 300ms both; }
+.entrance-instruction { animation: instruction-arrive 460ms ease-out 440ms both; }
+.entrance-pill { animation: pill-arrive 520ms ease-out 520ms both; }
+.entrance-date { animation: date-arrive 420ms ease-out 620ms both; }
+
+@keyframes logo-arrive {
+  from { opacity: 0; transform: translateY(-45px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes heading-arrive {
+  from { opacity: 0; transform: translateY(35px) scale(0.88); }
+  to { opacity: 1; transform: none; }
+}
+/* Input owns transform; the food entrance uses separate scale/rotate properties. */
+@keyframes meal-arrive {
+  from { opacity: 0; scale: 0.82; rotate: -4deg; }
+  to { opacity: 1; scale: 1; rotate: 0deg; }
+}
+@keyframes choices-arrive {
+  from { opacity: 0; transform: translateX(-48px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes instruction-arrive {
+  from { opacity: 0; transform: translateX(36px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pill-arrive {
+  from { opacity: 0; transform: scaleX(0.7); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes date-arrive {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes cta-arrive {
+  from { opacity: 0; transform: translateY(38px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes cta-enable {
+  from { visibility: hidden; }
+  to { visibility: visible; }
+}
+
+.scene-preparing .is-guiding .guide-hand,
+.scene-inactive .is-guiding .guide-hand { animation-play-state: paused; }
+.scene-preparing .guide-hand,
+.scene-inactive .guide-hand { visibility: hidden; }
+
+@keyframes scale-pulse {
+  0%,
+  100% {
+    scale: 1;
+  }
+  50% {
+    scale: 1.2;
+  }
+}
+
+.animate-scale-pulse {
+  animation: scale-pulse 1.6s ease-in-out infinite;
+}
+
+.entrance-cta.animate-scale-pulse {
+  animation: cta-arrive 540ms ease-out 620ms both, scale-pulse 1.6s ease-in-out 1160ms infinite;
+}
+
+.cta-hit-area { animation: cta-enable 1ms linear 1160ms both; }
+
+.scene-preparing [data-entrance],
+.scene-inactive [data-entrance],
+.scene-preparing .animate-scale-pulse,
+.scene-inactive .animate-scale-pulse {
+  animation-play-state: paused;
+}
+
+.scene-preparing [data-cta],
+.scene-inactive [data-cta] {
+  display: none;
+  pointer-events: none;
+}
+
+.end-scene-fade {
+  opacity: 0;
+  transition: opacity 500ms ease-out;
+}
+
+.end-scene-fade.is-visible {
+  opacity: 1;
+}
