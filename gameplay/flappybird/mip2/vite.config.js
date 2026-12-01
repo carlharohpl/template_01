@@ -90,7 +90,7 @@ function localCreativePreview() {
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [localMraidFallback(), localCreativePreview(), react(), tailwindcss(), viteSingleFile({ removeViteModuleLoader: true }), base64Packaging()],
+  plugins: [localMraidFallback(), localCreativePreview(), react(), tailwindcss(), viteSingleFile({ removeViteModuleLoader: true }), base64Packaging({ gameplay: "auto", endScenes: {} })],
   build: {
     assetsInlineLimit: () => true,
     modulePreload: false,

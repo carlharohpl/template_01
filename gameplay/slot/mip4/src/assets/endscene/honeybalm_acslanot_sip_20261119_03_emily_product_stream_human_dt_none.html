@@ -1045,8 +1045,11 @@ function HplFormatDateTemplate(template, date, locale, orientation, formatDate, 
         }
         function updateClock() {
           // Keep the countdown independent of per-frame preview Date overrides.
-          const timestamp = performance.timeOrigin + performance.now();
-          const seconds = remainingSeconds(new Date(Number.isFinite(timestamp) ? timestamp : Date.now()));
+          const performanceTime = typeof performance !== "undefined" && typeof performance.now === "function"
+            ? performance.timeOrigin + performance.now()
+            : NaN;
+          const timestamp = Number.isFinite(performanceTime) ? performanceTime : Date.now();
+          const seconds = remainingSeconds(new Date(timestamp));
           const parts = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60].map(n => String(n).padStart(2, '0'));
           const value = parts.join(':');
           if (value !== lastValue) {

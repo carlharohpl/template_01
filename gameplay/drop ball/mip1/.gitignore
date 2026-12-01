@@ -26,7 +26,7 @@ node_modules/
 *.local
 
 # Local assistant instructions and settings
-/CLAUDE.md
+!/CLAUDE.md
 /CLAUDE.local.md
 /.claude/settings.local.json
 

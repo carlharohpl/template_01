@@ -90,7 +90,13 @@ function localMraidFallback() {
 }
 
 export default defineConfig({
-  plugins: [localMraidFallback(), localCreativePreview(), react(), tailwindcss(), viteSingleFile({ removeViteModuleLoader: true }), base64Packaging()],
+  plugins: [localMraidFallback(), localCreativePreview(), react(), tailwindcss(), viteSingleFile({ removeViteModuleLoader: true }), base64Packaging({
+    // Reviewed existing custom localization/artwork; verify both scenes when changing languages.
+    gameplay: ["en","ar","ru","uk","vi","zh-cn","zh-tw"],
+    endScenes: {
+      "src/assets/endscene/okx_acslanot_sip_20261119_01_charlotte_product_video_human_none_none.html": ["en","ar","ru","uk","vi","zh-cn","zh-tw"],
+    },
+  })],
   build: {
     assetsInlineLimit: () => true,
     modulePreload: false,

@@ -91,7 +91,7 @@ function localCreativePreview() {
 }
 
 export default defineConfig({
-  plugins: [localMraidFallback(), localCreativePreview(), react(), tailwindcss(), viteSingleFile(), base64Packaging()],
+  plugins: [localMraidFallback(), localCreativePreview(), react(), tailwindcss(), viteSingleFile(), base64Packaging({ gameplay: "auto", endScenes: {} })],
   build: {
     assetsInlineLimit: () => true,
     modulePreload: false,

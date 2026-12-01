@@ -35,4 +35,4 @@ pnpm-debug.log*
 Thumbs.db
 Desktop.ini
 
-CLAUDE.md
+!/CLAUDE.md
