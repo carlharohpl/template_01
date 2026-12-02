@@ -755,7 +755,9 @@ function playMediaGroup(group, options) {
   }
   if (!group.voices.some(voice => voice.primed && voice.visible)) return null;
   for (const voice of mediaPools) {
-    if (voice.channel === group.channel && (options.replace || voice.handle?.status === "pending")) voice.handle?.stop();
+    // Preserve occupied drop-new voices, including pending activation.
+    const awaitingPlayback = voice.handle?.status === "pending" && voice.audio.paused;
+    if (voice.channel === group.channel && (options.replace || (group.overflow !== "drop-new" && awaitingPlayback))) voice.handle?.stop();
   }
   let voice = group.voices.find(item => !item.handle && item.visible);
   if (!voice) {

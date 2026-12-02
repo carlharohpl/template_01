@@ -3,6 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { Buffer } from "node:buffer";
 import { TextDecoder } from "node:util";
+import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { parse as parseHtml } from "parse5";
 import { parse as parseJs } from "@babel/parser";
@@ -117,19 +118,78 @@ function dictionaryLanguages(node, label) {
   return languages;
 }
 
-function discoverJsDictionaries(code, label, { defaultDictionary = false } = {}) {
-  const tree = parseJs(code, { sourceType: 'unambiguous', plugins: ['jsx'] });
+function languageSignals(tree, label, covered = []) {
+  const signals = [];
+  const add = (reason, unsupported = false) => signals.push({ label, reason, unsupported });
+  const localizationLibrary = source => /^(?:(?:i18next(?:-[^/]+)?|react-i18next|react-intl|vue-i18n)(?:\/|$)|@(?:lingui|formatjs)\/)/.test(source || '');
+  walk(tree, (node, parent) => {
+    if (covered.some(range => node.start >= range.start && node.end <= range.end)) return;
+    const member = memberPath(node);
+    if (/^(?:(?:window|globalThis)\.)?navigator\.(?:language|languages|userLanguage|browserLanguage)$/.test(member)) {
+      add('device-language selection without a recognized translation dictionary');
+    }
+    if (['CallExpression', 'OptionalCallExpression'].includes(node.type)) {
+      if (['get', 'getAll', 'has'].includes(property(node.callee)) &&
+          /^(?:language|lang|locale)$/i.test(node.arguments[0]?.value || '')) {
+        add('language query/key lookup without a recognized translation dictionary');
+      }
+      if (/^(?:(?:window|globalThis)\.)?(?:i18n|i18next)\./i.test(memberPath(node.callee))) {
+        add('custom i18n calls cannot be verified by dictionary discovery', true);
+      }
+      if (['Import', 'Identifier'].includes(node.callee?.type) &&
+          (node.callee.type === 'Import' || node.callee.name === 'require') && localizationLibrary(node.arguments[0]?.value)) {
+        add('an unsupported localization-library import', true);
+      }
+    }
+    if (node.type === 'ImportExpression' && localizationLibrary(node.source?.value)) add('an unsupported localization-library import', true);
+    if (['ImportDeclaration', 'ExportNamedDeclaration', 'ExportAllDeclaration'].includes(node.type) &&
+        localizationLibrary(node.source?.value)) {
+      add('an unsupported localization-library import', true);
+    }
+    if (node.type === 'VariableDeclarator' && node.init?.type === 'ArrayExpression' &&
+        /^(?:supported_?languages|available_?languages|languages|locales)$/i.test(node.id?.name || '')) {
+      add('an independently declared language list requires review', true);
+    }
+    if (node.type === 'ObjectProperty' && node.value?.type === 'ArrayExpression' &&
+        /^(?:supported_?languages|available_?languages|languages|locales)$/i.test(node.key?.name ?? node.key?.value ?? '')) {
+      add('an independently configured language list requires review', true);
+    }
+    if (node.type === 'VariableDeclarator' && node.id?.type === 'ObjectPattern' &&
+        /^(?:(?:window|globalThis)\.)?navigator$/.test(memberPath(node.init)) &&
+        node.id.properties.some(item => /^(?:language|languages|userLanguage|browserLanguage)$/.test(item.key?.name ?? item.key?.value ?? ''))) {
+      add('device-language selection without a recognized translation dictionary');
+    }
+    if (node.type === 'ObjectExpression') {
+      const entries = node.properties.filter(item => item.type === 'ObjectProperty' && !item.computed);
+      const keys = entries.map(item => item.key?.name ?? item.key?.value);
+      const namedMessages = parent?.type === 'VariableDeclarator' && /^(?:messages|localeMessages|locales|languageData|i18n|resources)$/i.test(parent.id?.name || '');
+      if ((keys.includes('en') || namedMessages) && keys.length >= 2 && keys.every(key => typeof key === 'string' && /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i.test(key)) &&
+          entries.every(item => ['ObjectExpression', 'StringLiteral'].includes(item.value.type))) {
+        add('an unrecognized object with language-code keys', true);
+      }
+    }
+  });
+  return signals;
+}
+
+function discoverJsDictionaries(code, label, { defaultDictionary = false, inlineHandler = false } = {}) {
+  const tree = parseJs(code, { sourceType: 'unambiguous', plugins: ['jsx'], allowReturnOutsideFunction: inlineHandler });
   const dictionaries = [];
   const imports = [];
+  const covered = [];
+  const register = node => {
+    dictionaries.push(dictionaryLanguages(node, label));
+    covered.push(node);
+  };
   walk(tree, node => {
     if (node.type === 'VariableDeclarator' && translationName(node.id?.name)) {
-      dictionaries.push(dictionaryLanguages(node.init, label));
+      register(node.init);
     }
     if (node.type === 'AssignmentExpression' && ['window.translations', 'window.TRANSLATIONS'].includes(memberPath(node.left))) {
-      dictionaries.push(dictionaryLanguages(node.right, label));
+      register(node.right);
     }
     if (defaultDictionary && node.type === 'ExportDefaultDeclaration') {
-      if (node.declaration.type !== 'Identifier') dictionaries.push(dictionaryLanguages(node.declaration, label));
+      if (node.declaration.type !== 'Identifier') register(node.declaration);
       else if (!translationName(node.declaration.name)) fail(`${label}: export a literal translations dictionary or use an explicit language list`);
     }
     if (['ImportDeclaration', 'ExportNamedDeclaration', 'ExportAllDeclaration'].includes(node.type) && node.source) {
@@ -150,10 +210,14 @@ function discoverJsDictionaries(code, label, { defaultDictionary = false } = {})
       imports.push({ source: source.value, dictionary: false });
     }
   });
-  return { dictionaries, imports };
+  return { dictionaries, imports, signals: languageSignals(tree, label, covered) };
 }
 
-function matchingDictionaries(dictionaries, label) {
+function matchingDictionaries(dictionaries, label, signals = []) {
+  const uncertain = signals.find(signal => signal.unsupported || dictionaries.length === 0);
+  if (uncertain) {
+    fail(`${uncertain.label}: language review required: ${uncertain.reason}. Inspect and test each supported language, then use a recognized translations dictionary or a verified explicit language array in vite.config.js. Do not assume English-only support.`);
+  }
   const languages = dictionaries[0] ?? ['en'];
   if (dictionaries.some(value => value.join(',') !== languages.join(','))) {
     fail(`${label}: translation dictionaries disagree on supported languages; do not combine partial language sets`);
@@ -164,9 +228,22 @@ function matchingDictionaries(dictionaries, label) {
 function htmlDictionaries(html, label) {
   const dictionaries = [];
   const imports = [];
+  const signals = [];
+  const append = found => {
+    dictionaries.push(...found.dictionaries);
+    imports.push(...found.imports);
+    signals.push(...found.signals);
+  };
   walk(parseHtml(html), node => {
-    if (node.tagName !== 'script') return;
+    if (!node.tagName) return;
     const attrs = Object.fromEntries(node.attrs.map(attr => [attr.name, attr.value]));
+    if ((attrs.lang && !/^en(?:-|$)/i.test(attrs.lang)) || ['data-i18n', 'data-language', 'data-lang', 'data-locale'].some(name => Object.hasOwn(attrs, name))) {
+      signals.push({ label, reason: 'language-related HTML attributes without a recognized translation dictionary', unsupported: false });
+    }
+    for (const [name, value] of Object.entries(attrs)) {
+      if (name.startsWith('on') && value.trim()) append(discoverJsDictionaries(value, label, { inlineHandler: true }));
+    }
+    if (node.tagName !== 'script') return;
     if (attrs.src) {
       if (attrs.src !== 'mraid.js') imports.push({ source: attrs.src, dictionary: false });
       return;
@@ -175,17 +252,18 @@ function htmlDictionaries(html, label) {
     if (attrs.type === 'application/json' && translationName(attrs.id)) {
       JSON.parse(code);
       dictionaries.push(dictionaryLanguages(parseJs(`(${code})`).program.body[0].expression, label));
+    } else if (attrs.type === 'application/json' && code.trim()) {
+      JSON.parse(code);
+      signals.push(...languageSignals(parseJs(`(${code})`), label));
     } else if (code.trim() && (!attrs.type || /^(?:module|(?:text|application)\/javascript)$/.test(attrs.type))) {
-      const found = discoverJsDictionaries(code, label);
-      dictionaries.push(...found.dictionaries);
-      imports.push(...found.imports);
+      append(discoverJsDictionaries(code, label));
     }
   });
-  return { dictionaries, imports };
+  return { dictionaries, imports, signals };
 }
 
 export async function discoverGameplayLanguages(html, { root, resolve, watch = () => {} }) {
-  const { dictionaries, imports } = htmlDictionaries(html, 'index.html');
+  const { dictionaries, imports, signals } = htmlDictionaries(html, 'index.html');
   const seen = new Set();
   async function inspectImported({ source, dictionary }, importer) {
     if (source.includes('?endcard')) return; // End scenes are checked independently.
@@ -207,25 +285,26 @@ export async function discoverGameplayLanguages(html, { root, resolve, watch = (
     watch(file);
     const code = await fs.readFile(file, 'utf8');
     if (file.endsWith('.json')) {
+      JSON.parse(code);
       if (dictionary) {
-        JSON.parse(code);
         dictionaries.push(dictionaryLanguages(parseJs(`(${code})`).program.body[0].expression, file));
-      }
+      } else signals.push(...languageSignals(parseJs(`(${code})`), file));
       return;
     }
     const found = discoverJsDictionaries(code, file, { defaultDictionary: dictionary });
     dictionaries.push(...found.dictionaries);
+    signals.push(...found.signals);
     for (const dependency of found.imports) await inspectImported(dependency, file);
   }
   for (const dependency of imports) await inspectImported(dependency, path.join(root, 'index.html'));
-  return matchingDictionaries(dictionaries, 'gameplay');
+  return matchingDictionaries(dictionaries, 'gameplay', signals);
 }
 
 function endCardLanguageOptions(source, label, configured) {
   if (configured !== 'auto') return { languages: languageList(configured, label), replace: false };
   const found = htmlDictionaries(source, label);
   if (found.imports.length) fail(`${label}: inline end-card scripts before automatic language discovery`);
-  const { languages, discovered } = matchingDictionaries(found.dictionaries, label);
+  const { languages, discovered } = matchingDictionaries(found.dictionaries, label, found.signals);
   // A preexisting multilingual declaration without a recognized dictionary needs review.
   if (languageNodes(source, label).meta) validateLanguageMetadata(source, discovered ? undefined : languages, label);
   return { languages, replace: discovered };
@@ -674,6 +753,77 @@ function compatibleEndCard(source) {
   return editsTo(source, edits);
 }
 
+function checkCompatibilityPlan(plan, label) {
+  if (!plan || typeof plan !== 'object' || Array.isArray(plan) ||
+      Object.keys(plan).some(key => !['sourceSha256', 'replacements'].includes(key)) ||
+      !/^[a-f0-9]{64}$/.test(plan.sourceSha256) || !Array.isArray(plan.replacements) || !plan.replacements.length) {
+    fail(`${label}: compatibility needs a reviewed sourceSha256 and nonempty replacements`);
+  }
+  for (const edit of plan.replacements) {
+    if (!edit || Object.keys(edit).some(key => !['kind', 'find', 'replace'].includes(key)) ||
+        !['startup', 'cta', 'visibility'].includes(edit.kind) ||
+        typeof edit.find !== 'string' || !edit.find.trim() ||
+        typeof edit.replace !== 'string' || !edit.replace.trim() || edit.find === edit.replace ||
+        /<\/?script\b/i.test(edit.replace)) {
+      fail(`${label}: compatibility replacements must be exact reviewed startup, cta, or visibility statements`);
+    }
+  }
+}
+
+// No automatic rewriting of unknown SIP engines. A reviewed plan is pinned to
+// the original bytes, edits complete JS statements only, and still runs through
+// every ordinary end-card validator. It never writes or creates an HTML file.
+export function prepareEndCardCompatibility(source, label, plan) {
+  if (plan === undefined) return source;
+  checkCompatibilityPlan(plan, label);
+  if (createHash('sha256').update(source, 'utf8').digest('hex') !== plan.sourceSha256) {
+    fail(`${label}: compatibility source changed; review the original HTML and adapter before updating its hash`);
+  }
+  const scripts = [];
+  walk(parseHtml(source, { sourceCodeLocationInfo: true }), node => {
+    const attrs = Object.fromEntries((node.attrs || []).map(attr => [attr.name, attr.value]));
+    const location = node.sourceCodeLocation;
+    if (node.tagName !== 'script' || 'src' in attrs || !location?.endTag ||
+        'data-mip-standalone-runtime' in attrs ||
+        (attrs.type && !/^(?:module|(?:text|application)\/javascript)$/.test(attrs.type))) return;
+    const start = location.startTag.endOffset;
+    const code = source.slice(start, location.endTag.startOffset);
+    const boundaries = new Set();
+    walk(parseJs(code, { sourceType: 'unambiguous' }), part => {
+      if (/(?:Statement|Declaration)$/.test(part?.type)) boundaries.add(`${part.start}:${part.end}`);
+    });
+    scripts.push({ start, code, boundaries });
+  });
+  const edits = [];
+  for (const replacement of plan.replacements) {
+    const matches = [];
+    for (const script of scripts) {
+      for (let offset = script.code.indexOf(replacement.find); offset !== -1;
+        offset = script.code.indexOf(replacement.find, offset + 1)) {
+        const end = offset + replacement.find.length;
+        if (script.boundaries.has(`${offset}:${end}`)) {
+          matches.push({ start: script.start + offset, end: script.start + end, value: replacement.replace });
+        }
+      }
+    }
+    if (matches.length !== 1) fail(`${label}: ${replacement.kind} compatibility statement must match exactly once (found ${matches.length})`);
+    const edit = matches[0];
+    if (edits.some(other => edit.start < other.end && other.start < edit.end)) fail(`${label}: overlapping compatibility edits`);
+    // Media payloads/references embedded in scripts must survive exactly too.
+    const media = code => {
+      const values = [];
+      walk(parseJs(code, { sourceType: 'unambiguous', allowReturnOutsideFunction: true }), node => {
+        const value = node?.type === 'StringLiteral' ? node.value : node?.type === 'TemplateElement' ? node.value.raw : null;
+        if (value !== null && (/data:/i.test(value) || mediaExtension.test(value))) values.push(value);
+      });
+      return JSON.stringify(values.sort());
+    };
+    if (media(replacement.find) !== media(replacement.replace)) fail(`${label}: compatibility edits must preserve media payloads and references`);
+    edits.push(edit);
+  }
+  return editsTo(source, edits);
+}
+
 // Explicit opt-in for a SIP that must also run as a standalone creative.
 // Only the exact validated project engine may be replaced; the marker is not
 // an exemption for arbitrary scripts, navigation, media, or tracking code.
@@ -712,9 +862,11 @@ async function prepareStandaloneSip(source, label, watch) {
 // Usage: import endCardHtml from './endcard.html?endcard';
 // Feed endCardHtml to the existing iframe's srcDoc. The generated module holds
 // only Base64 and decodes UTF-8 at runtime; the source document stays editable.
-export async function packageEndCard(file, watch = () => {}, { languages = 'auto' } = {}) {
+export async function packageEndCard(file, watch = () => {}, { languages = 'auto', compatibility } = {}) {
   watch(file);
-  const supplied = await prepareStandaloneSip(await fs.readFile(file, 'utf8'), file, watch);
+  const original = await fs.readFile(file, 'utf8');
+  const prepared = prepareEndCardCompatibility(original, file, compatibility);
+  const supplied = await prepareStandaloneSip(prepared, file, watch);
   const { source, usesCalendar } = prepareEndCardCalendar(compatibleEndCard(supplied), file);
   const edits = [];
   const pending = [];
@@ -767,14 +919,19 @@ export async function packageEndCard(file, watch = () => {}, { languages = 'auto
 
 export function base64Packaging(languageConfig = {}) {
   if (!languageConfig || typeof languageConfig !== 'object' || Array.isArray(languageConfig) ||
-      Object.keys(languageConfig).some(key => !['gameplay', 'endScenes'].includes(key))) {
-    fail('language configuration: expected gameplay and endScenes options in vite.config.js');
+      Object.keys(languageConfig).some(key => !['gameplay', 'endScenes', 'endSceneCompatibility'].includes(key))) {
+    fail('packaging configuration: expected gameplay, endScenes, and endSceneCompatibility options in vite.config.js');
   }
   const automaticGameplay = (languageConfig.gameplay ?? 'auto') === 'auto';
   let gameplayLanguages = automaticGameplay ? ['en'] : languageList(languageConfig.gameplay, 'gameplay');
   const configuredScenes = languageConfig.endScenes ?? {};
   if (typeof configuredScenes !== 'object' || Array.isArray(configuredScenes)) fail('endScenes must map source paths to language arrays');
   const endSceneLanguages = new Map();
+  const configuredCompatibility = languageConfig.endSceneCompatibility ?? {};
+  if (typeof configuredCompatibility !== 'object' || Array.isArray(configuredCompatibility)) {
+    fail('endSceneCompatibility must map original source paths to reviewed compatibility plans');
+  }
+  const endSceneCompatibility = new Map();
   const documents = new Map();
   let config;
   let rawScripts;
@@ -792,6 +949,16 @@ export function base64Packaging(languageConfig = {}) {
       enforce: 'pre',
       configResolved(resolved) {
         config = resolved;
+        endSceneCompatibility.clear();
+        for (const [file, plan] of Object.entries(configuredCompatibility)) {
+          if (!/\.html?$/i.test(file) || path.isAbsolute(file) || file.split(/[\\/]/).includes('..')) {
+            fail(`endSceneCompatibility: use the existing project-relative HTML source path: ${file}`);
+          }
+          const absolute = path.resolve(config.root, file);
+          if (endSceneCompatibility.has(absolute)) fail(`endSceneCompatibility: duplicate source path: ${file}`);
+          checkCompatibilityPlan(plan, file);
+          endSceneCompatibility.set(absolute, plan);
+        }
         endSceneLanguages.clear();
         for (const [file, languages] of Object.entries(configuredScenes)) {
           if (!/\.html?$/i.test(file) || path.isAbsolute(file) || file.split(/[\\/]/).includes('..')) {
@@ -831,7 +998,9 @@ export function base64Packaging(languageConfig = {}) {
             return null; // Vite owns the main shell.
           }
           const configuredLanguages = endSceneLanguages.get(path.resolve(file)) ?? 'auto';
-          const { html, url, usesCalendar, languages } = await packageEndCard(file, dependency => this.addWatchFile(dependency), { languages: configuredLanguages });
+          const { html, url, usesCalendar, languages } = await packageEndCard(file, dependency => this.addWatchFile(dependency), {
+            languages: configuredLanguages, compatibility: endSceneCompatibility.get(path.resolve(file)),
+          });
           if (languages.join(',') !== gameplayLanguages.join(',')) {
             fail(`${file}: end-scene languages (${languages.join(',')}) must match gameplay (${gameplayLanguages.join(',')}); review actual translations and vite.config.js language options`);
           }

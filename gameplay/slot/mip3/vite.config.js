@@ -91,6 +91,8 @@ function localMraidFallback() {
 
 export default defineConfig({
   plugins: [localMraidFallback(), localCreativePreview(), react(), tailwindcss(), viteSingleFile({ removeViteModuleLoader: true }), base64Packaging({
+    // Reviewed adapters use the ORIGINAL HTML path; no source rewriting or patched copies.
+    endSceneCompatibility: {},
     // Reviewed existing custom localization/artwork; verify both scenes when changing languages.
     gameplay: ["en","ar","ru","uk","vi","zh-cn","zh-tw"],
     endScenes: {

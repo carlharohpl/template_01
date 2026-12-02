@@ -90,6 +90,8 @@ function localMraidFallback() {
 }
 
 export default defineConfig({
-  plugins: [ localMraidFallback(), localCreativePreview(),react(), tailwindcss(), viteSingleFile({ removeViteModuleLoader: true }), base64Packaging({ gameplay: "auto", endScenes: {} })],
+  plugins: [ localMraidFallback(), localCreativePreview(),react(), tailwindcss(), viteSingleFile({ removeViteModuleLoader: true }), base64Packaging({
+    // Reviewed adapters use the ORIGINAL HTML path; no source rewriting or patched copies.
+    endSceneCompatibility: {}, gameplay: "auto", endScenes: {} })],
   build: { assetsInlineLimit: () => true, modulePreload: false },
 })

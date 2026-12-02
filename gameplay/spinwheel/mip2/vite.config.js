@@ -117,7 +117,9 @@ function localCreativePreview() {
 }
 
 export default defineConfig(({ mode }) => ({
-  plugins: [localMraidFallback(), localCreativePreview(), mode === "sip3" && silentSipAudio(), react(), tailwindcss(), viteSingleFile({ removeViteModuleLoader: true }), base64Packaging({ gameplay: "auto", endScenes: {} }), creativeExports(mode === "sip3")],
+  plugins: [localMraidFallback(), localCreativePreview(), mode === "sip3" && silentSipAudio(), react(), tailwindcss(), viteSingleFile({ removeViteModuleLoader: true }), base64Packaging({
+    // Reviewed adapters use the ORIGINAL HTML path; no source rewriting or patched copies.
+    endSceneCompatibility: {}, gameplay: "auto", endScenes: {} }), creativeExports(mode === "sip3")],
   build: {
     modulePreload: false,
     outDir: mode === "sip3" ? "dist-sip3" : "dist",

@@ -92,6 +92,20 @@ function localCreativePreview() {
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [localMraidFallback(), localCreativePreview(), react(), tailwindcss(), viteSingleFile({ removeViteModuleLoader: true }), base64Packaging({
+    // Reviewed adapters use the ORIGINAL HTML path; no source rewriting or patched copies.
+    // The embedded card delegates its bridge; pagehide must tolerate its absence.
+    endSceneCompatibility: {
+      "src/assets/endscene/simplydraw_acslanot_sip_20261026_05_emily_product_pop_human_dt_none.html": {
+        "sourceSha256": "e0a5eb38df4fc8e1280c3cd670f0448b74305af8923f678e8a0870a0d052f901",
+        "replacements": [
+          {
+            "kind": "visibility",
+            "find": "window.isMraidUsable.dispose?.();",
+            "replace": "window.isMraidUsable?.dispose?.();"
+          }
+        ]
+      }
+    },
     // Reviewed existing custom localization/artwork; verify both scenes when changing languages.
     gameplay: ["en","ar","de","es","fr","it","nl","pl","pt","sv","tr"],
     endScenes: {
