@@ -98,6 +98,10 @@ export default defineConfig({
     // Optional project-relative end-card paths mapped to explicit language arrays.
     // Unlisted cards discover their own dictionaries and must match gameplay.
     endScenes: {},
+    // Inactive until an original supplied card needs reviewed startup/CTA/visibility fixes.
+    // Map its existing path to { sourceSha256, replacements: [{ kind, find, replace }] }.
+    // Exact JS statement edits run in memory; all ordinary validators still apply.
+    endSceneCompatibility: {},
   })],
   build: {
     assetsInlineLimit: () => true,

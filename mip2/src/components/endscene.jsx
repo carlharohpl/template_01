@@ -13,9 +13,9 @@ const EndScene = ({ onReady }) => {
   const revealedRef = useRef(false);
   const notifiedRef = useRef(false);
   const syncMediaRef = useRef(null);
+  const cancelReadinessRef = useRef(null);
 
-  const handleLoad = useCallback(() => {
-    syncMediaRef.current?.();
+  const reveal = useCallback(() => {
     if (!endSceneHtml || revealedRef.current || frameRef.current !== null) return;
     frameRef.current = requestAnimationFrame(() => {
       frameRef.current = requestAnimationFrame(() => {
@@ -28,15 +28,46 @@ const EndScene = ({ onReady }) => {
     });
   }, []);
 
+  const handleLoad = useCallback(() => {
+    syncMediaRef.current?.();
+    cancelReadinessRef.current?.();
+    let cancelled = false;
+    const cleanups = [];
+    cancelReadinessRef.current = () => {
+      cancelled = true;
+      cleanups.forEach(cleanup => cleanup());
+    };
+    const frameDocument = iframeRef.current?.contentDocument;
+    if (!frameDocument) { reveal(); return; }
+    const images = [...frameDocument.images].map(image => image.decode?.().catch(() => {}));
+    const videos = [...frameDocument.querySelectorAll("video")].map(video => {
+      if (video.readyState >= 2 || video.error) return Promise.resolve();
+      return new Promise(resolve => {
+        const done = () => { cleanup(); resolve(); };
+        const cleanup = () => {
+          video.removeEventListener("loadeddata", done);
+          video.removeEventListener("error", done);
+        };
+        cleanups.push(() => { cleanup(); resolve(); });
+        video.addEventListener("loadeddata", done);
+        video.addEventListener("error", done);
+      });
+    });
+    Promise.allSettled([...images, ...videos]).then(() => {
+      if (!cancelled) reveal();
+    });
+  }, [reveal]);
+
   useEffect(() => {
     if (!endSceneHtml) return;
-    fallbackRef.current = setTimeout(handleLoad, 1200);
+    fallbackRef.current = setTimeout(reveal, 1200);
     return () => {
       clearTimeout(fallbackRef.current);
+      cancelReadinessRef.current?.();
       if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
       frameRef.current = null;
     };
-  }, [handleLoad]);
+  }, [reveal]);
 
   useEffect(() => {
     if (!visible || notifiedRef.current) return;
@@ -50,6 +81,7 @@ const EndScene = ({ onReady }) => {
     let pageHidden = false;
     let active = true;
     let removeViewable = null;
+    const iframe = iframeRef.current;
     const sync = () => {
       if (!active) return;
       try {
@@ -76,6 +108,7 @@ const EndScene = ({ onReady }) => {
     sync();
     return () => {
       active = false;
+      try { iframe?.contentWindow?.__mipDisposeEndCard?.(); } catch { /* Frame already disposed. */ }
       syncMediaRef.current = null;
       document.removeEventListener("visibilitychange", sync);
       window.removeEventListener("pagehide", hide);
