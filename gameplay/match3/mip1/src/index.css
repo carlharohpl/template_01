@@ -55,8 +55,13 @@
 .matching-tile.is-completed { filter: none; }
 .matching-tile.is-selected { filter: brightness(.76) saturate(.95) drop-shadow(0 0 5px #fff5bc); }
 @keyframes tile-selected {
-  from { scale: 1; }
-  to { scale: 1.025; }
+  from { transform: scale(1); }
+  to { transform: scale(1.025); }
+}
+/* Only the two interacting tiles need filter/transform preparation.
+   Never promote the scaled canvas or every idle tile. */
+.matching-tile.is-selected, .matching-tile.tile-correct, .matching-tile.tile-wrong {
+  will-change: transform, filter;
 }
 .tile-selected { animation: tile-selected 120ms ease-out both; }
 @keyframes tile-correct {

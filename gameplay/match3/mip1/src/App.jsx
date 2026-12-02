@@ -1,4 +1,4 @@
-﻿import { Fragment, useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
+﻿import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
 import useSound, { bindSoundGestures, playSound, stopSound, waitForSoundCompletion } from './hooks/useSound';
 import cardPop from './assets/sounds/pop1.mp3?inline';
 import correctMatch from './assets/sounds/correct1.mp3?inline';
@@ -7,14 +7,15 @@ import gameWin from './assets/sounds/gamewin5.mp3?inline';
 import rewardReveal from './assets/sounds/gamewin2.mp3?inline';
 
 function useGameSounds(game, wrapperRef, onWinSoundEnded, onRewardSoundEnded) {
-  const correctAudio = useSound(correctMatch, { backend: "media" });
-  const wrongAudio = useSound(wrongMatch, { backend: "media" });
+  // Decode frequent feedback once; reuse the shared context and prepared voices.
+  const correctAudio = useSound(correctMatch, { backend: "web", poolSize: 1 });
+  const wrongAudio = useSound(wrongMatch, { backend: "web", poolSize: 1 });
   const winAudio = useSound(gameWin, { backend: "media" });
   const rewardAudio = useSound(rewardReveal, { backend: "media" });
   const feedbackSource = useRef(null);
   const winStarted = useRef(false);
   const rewardStarted = useRef(false);
-  const popPool = useSound(cardPop, { backend: "media", poolSize: 4 });
+  const popPool = useSound(cardPop, { backend: "web", poolSize: 4 });
   const activePops = useRef(new Set());
   const soundPhase = game.phase === 'reward' ? 'reward-entering' : game.phase;
   useEffect(() => bindSoundGestures(wrapperRef.current), [wrapperRef]);
@@ -39,7 +40,8 @@ function useGameSounds(game, wrapperRef, onWinSoundEnded, onRewardSoundEnded) {
       activePops.current.clear();
     }
     stopSound(feedbackSource.current);
-    feedbackSource.current = playSound(pool);
+    feedbackSource.current = playSound(pool,
+      soundPhase === "matched" || soundPhase === "mismatch" ? { pendingMs: 1500 } : undefined);
     if (soundPhase !== 'won' && soundPhase !== 'reward-entering') return;
 
     return waitForSoundCompletion(feedbackSource.current, { minimumMs: 0, onComplete: () => {
@@ -56,9 +58,9 @@ function useGameSounds(game, wrapperRef, onWinSoundEnded, onRewardSoundEnded) {
     };
   }, []);
 
-  const playCardPop = () => {
+  const playCardPop = (event) => {
     stopSound(feedbackSource.current);
-    const audio = playSound(popPool);
+    const audio = playSound(popPool, { gesture: event.nativeEvent ?? event, pendingMs: 1500 });
     if (!audio) return;
     activePops.current.add(audio);
     audio.finished.then(() => activePops.current.delete(audio));
@@ -409,10 +411,16 @@ export default function App() {
     event.stopPropagation();
     if (event.button !== 0) return;
     hideGuidance();
-    if (sendAction({ type: 'select', id })) playCardPop();
+    if (sendAction({ type: 'select', id })) playCardPop(event);
   };
-  const promoHeadline = holidayText(calendarClock, PROMOTION_RANGES, `${calendarDate.toLocaleDateString('en-US', { month: 'long' })} Sale`);
-  const endDateLabel = 'Last Call on ' + calendarDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+  // Calendar validation/formatting is independent of card selection and feedback.
+  // The existing midnight/resume subscription invalidates these labels together.
+  const { promoHeadline, endDateLabel, rewardDateLabel } = useMemo(() => ({
+    promoHeadline: holidayText({ now: () => calendarDate }, PROMOTION_RANGES,
+      `${calendarDate.toLocaleDateString('en-US', { month: 'long' })} Sale`),
+    endDateLabel: 'Last Call on ' + calendarDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric' }),
+    rewardDateLabel: calendarDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }),
+  }), [calendarDate]);
 
   useLayoutEffect(() => {
     let cancelled = false;
@@ -587,7 +595,7 @@ export default function App() {
                   className={`pointer-events-none absolute left-1/2 top-[1542px] z-20 w-[950px] -translate-x-1/2 select-none font-['Roboto_Condensed'] text-[69.85px] font-bold leading-[1.15] text-center text-white reward-date-entrance ${rewardPending}`}
                   data-promo-date=""
                 >
-                  {calendarDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+                  {rewardDateLabel}
                 </p>
               </>
             )}

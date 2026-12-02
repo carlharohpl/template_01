@@ -147,17 +147,19 @@ export default function App({ onComplete }) {
   useEffect(() => bindSoundGestures(wrapperRef.current), [wrapperRef]);
   const { game, hintPair, selectCard, startGame, finishEntrance, finishWin } = useMemoryMatch(onComplete, CARD_SOURCES);
   const throwingAudio = useSound(throwingCards, { backend: "media" });
-  const correctAudio = useSound(correctMatch, { backend: "media" });
-  const wrongAudio = useSound(wrongMatch, { backend: "media" });
+  // Decode frequent feedback once; reuse the shared context and prepared voices.
+  const correctAudio = useSound(correctMatch, { backend: "web", poolSize: 1 });
+  const wrongAudio = useSound(wrongMatch, { backend: "web", poolSize: 1 });
   const endSceneAudio = useSound(endSceneSound, { backend: "media" });
   const winAudio = useSound(gameWin, { backend: "media" });
   const endSoundStarted = useRef(false);
   const feedbackSource = useRef(null);
   const dealSoundStarted = useRef(false);
   const dealSource = useRef(null);
-  const popPool = useSound(cardPop, { backend: "media", poolSize: 4 });
+  const popPool = useSound(cardPop, { backend: "web", poolSize: 4 });
   const activePops = useRef(new Set());
-  const [confetti] = useState(() => Array.from({ length: 320 }, (_, id) => {
+  // Bound the final-match burst while retaining its colors, spread, and timing.
+  const [confetti] = useState(() => Array.from({ length: 96 }, (_, id) => {
     const angle = Math.random() * Math.PI * 2;
     const distance = 450 + Math.random() * 1150;
     return {
@@ -201,7 +203,8 @@ export default function App({ onComplete }) {
       activePops.current.clear();
       stopSound(dealSource.current);
     }
-    feedbackSource.current = playSound(pool);
+    feedbackSource.current = playSound(pool,
+      game.phase === "matched" || game.phase === "mismatch" ? { pendingMs: 1500 } : undefined);
     if (game.phase === "won") return waitForSoundCompletion(feedbackSource.current, { minimumMs: 2500, onComplete: finishWin });
   }, [game.phase, correctAudio, wrongAudio, winAudio, finishWin]);
 
@@ -215,17 +218,17 @@ export default function App({ onComplete }) {
     };
   }, []);
 
-  const playCardPop = () => {
+  const playCardPop = (event) => {
     stopSound(feedbackSource.current);
-    // Construct and play inside the accepted tap; blocked taps stay silent.
-    const audio = playSound(popPool);
+    // Start the prepared buffer inside the accepted native input; blocked taps stay silent.
+    const audio = playSound(popPool, { gesture: event.nativeEvent ?? event, pendingMs: 1500 });
     if (!audio) return;
     activePops.current.add(audio);
     audio.finished.then(() => activePops.current.delete(audio));
   };
 
   const handleCardTap = (event, id) => {
-    if (selectCard(id)) playCardPop();
+    if (selectCard(id)) playCardPop(event);
   };
 
   const handleEndSceneReady = useCallback(() => {
@@ -302,7 +305,7 @@ export default function App({ onComplete }) {
                   className="absolute left-1/2 top-[1250px] z-30 h-[328px] w-[216px] -translate-x-1/2 touch-none cursor-pointer rounded-[20px] border-0 bg-transparent p-0"
                   onClick={(event) => {
                     handleUnlockGesture(event);
-                    if (startGame()) playCardPop();
+                    if (startGame()) playCardPop(event);
                   }}
                 />
                 {game.phase === "intro" && (

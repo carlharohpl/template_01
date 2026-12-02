@@ -148,14 +148,14 @@
 .end-scene-placeholder { animation: end-scene-appear 450ms ease-out both; }
 
 
-/* Feedback uses independent properties; transform remains owned by the flip.
-   These cards use explicit left/top positions, without a centering translate. */
+/* Pair feedback starts after the opening preview; it can own transform.
+   Keep translation and rotation in one animation on the active card artwork. */
 @keyframes pair-wrong {
-  0%, 100% { translate: 0 0; rotate: 0deg; }
-  18% { translate: -14px 0; rotate: -1.2deg; }
-  38% { translate: 14px 0; rotate: 1deg; }
-  58% { translate: -9px 0; rotate: -0.6deg; }
-  78% { translate: 4px 0; rotate: 0.3deg; }
+  0%, 100% { transform: none; }
+  18% { transform: translateX(-14px) rotate(-1.2deg); }
+  38% { transform: translateX(14px) rotate(1deg); }
+  58% { transform: translateX(-9px) rotate(-0.6deg); }
+  78% { transform: translateX(4px) rotate(0.3deg); }
 }
 .card-pair-wrong { animation: pair-wrong 480ms ease-in-out; }
 
@@ -220,15 +220,18 @@
 /* Only accepted selections animate; the fixed card hit areas never move.
    Tap finishes before pair evaluation; success finishes before input unlocks. */
 @keyframes card-tap {
-  0%, 100% { scale: 1; }
-  28% { scale: 0.94; }
-  65% { scale: 1.025; }
+  0%, 100% { transform: none; }
+  28% { transform: scale(0.94); }
+  65% { transform: scale(1.025); }
+}
+.memory-card.card-tap, .memory-card.card-pair-correct, .memory-card.card-pair-wrong {
+  will-change: transform, opacity;
 }
 .card-tap { animation: card-tap 320ms cubic-bezier(0.22, 0.7, 0.3, 1); }
 @keyframes pair-correct {
-  0%, 100% { scale: 1; }
-  38% { scale: 1.06; }
-  72% { scale: 0.99; }
+  0%, 100% { transform: none; }
+  38% { transform: scale(1.06); }
+  72% { transform: scale(0.99); }
 }
 .card-pair-correct { animation: pair-correct 480ms ease-in-out; }
 
