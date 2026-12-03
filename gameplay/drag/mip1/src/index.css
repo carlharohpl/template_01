@@ -1,0 +1,339 @@
+@import "tailwindcss";
+
+@keyframes scale-pulse {
+  0%,
+  100% {
+    scale: 1;
+  }
+  50% {
+    scale: 1.2;
+  }
+}
+
+.animate-scale-pulse {
+  animation: scale-pulse 1.6s ease-in-out infinite;
+}
+
+.scene-inactive .animate-scale-pulse {
+  animation-play-state: paused;
+}
+
+.cta-art {
+  animation: cta-entrance 600ms ease-out 180ms both, scale-pulse 1.6s ease-in-out infinite;
+}
+
+.cta-art[data-ready="false"],
+.cta-art[data-active="false"] {
+  animation-play-state: paused;
+}
+
+.end-scene-fade {
+  opacity: 0;
+  transition: opacity 500ms ease-out;
+}
+
+.end-scene-fade.is-visible {
+  opacity: 1;
+}
+
+.task-art {
+  transition: opacity 140ms ease-out;
+}
+
+[data-entering="true"] .brand-art {
+  animation: brand-entrance 500ms ease-out both;
+}
+
+[data-entering="true"] .heading-art {
+  animation: heading-entrance 550ms ease-out 70ms both;
+}
+
+[data-entering="true"] .task-art {
+  animation: card-entrance 700ms cubic-bezier(0.16, 1, 0.3, 1) 100ms both;
+}
+
+[data-entering="true"] [data-tool-art="0"] {
+  animation: tool-left-entrance 550ms ease-out 220ms both;
+}
+
+[data-entering="true"] [data-tool-art="1"] {
+  animation: tool-center-entrance 550ms ease-out 280ms both;
+}
+
+[data-entering="true"] [data-tool-art="2"] {
+  animation: tool-right-entrance 550ms ease-out 340ms both;
+}
+
+[data-entering="true"] .disclaimer-art {
+  animation: disclaimer-entrance 400ms ease-out 400ms both;
+}
+
+[data-ready="false"][data-entering="true"] > img,
+[data-visible="false"][data-entering="true"] > img {
+  animation-play-state: paused;
+}
+
+[data-phase="dragging"] .task-art,
+[data-phase="correct"] .task-art {
+  opacity: 0.14;
+}
+
+[data-phase="wrong"] .task-art {
+  animation: wrong-card-recover 700ms ease-out both;
+}
+
+[data-phase="selected"] [data-task-card] {
+  outline: 5px solid #2863f4;
+}
+
+.target-glow {
+  visibility: hidden;
+}
+
+.target-glow[data-highlight="true"] {
+  visibility: visible;
+}
+
+[data-wrong-target="true"] .tool-target[data-active="true"] {
+  box-shadow: inset 0 0 28px 10px #ff6b6b, 0 0 22px 3px #ff6b6b80;
+}
+
+[data-wrong-target="true"] .drag-tile {
+  filter: url(#wrong-match-red);
+}
+
+[data-phase="wrong"] .drag-tile,
+[data-phase="wrong"] .drag-icon {
+  visibility: visible;
+}
+
+.drag-tile,
+.drag-icon {
+  visibility: hidden;
+}
+
+.drag-tile {
+  --piece-half-x: 298px;
+  --piece-half-y: 267px;
+  transform: translate(calc(var(--drag-x, 540px) - 298px), calc(var(--drag-y, 1000px) - 267px));
+}
+
+.drag-icon {
+  --icon-half-height: 80px;
+  --piece-half-x: 80px;
+  --piece-half-y: var(--icon-half-height);
+  transform: translate(calc(var(--drag-x, 540px) - 80px), calc(var(--drag-y, 1000px) - var(--icon-half-height)));
+}
+
+[data-task="0"] .drag-icon {
+  --icon-half-height: 57px;
+}
+
+[data-phase="dragging"] .drag-tile,
+[data-phase="dragging"] .drag-icon,
+[data-phase="correct"] .drag-tile,
+[data-phase="correct"] .drag-icon {
+  visibility: visible;
+}
+
+@keyframes brand-entrance {
+  from { opacity: 0; transform: translateY(-35px) scale(0.88); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes heading-entrance {
+  from { opacity: 0; transform: translateX(-55px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes card-entrance {
+  from { opacity: 0; transform: translateY(90px) rotate(-3deg) scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes tool-left-entrance {
+  from { opacity: 0; transform: translateX(-65px) rotate(-22deg); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes tool-center-entrance {
+  from { opacity: 0; transform: translateY(55px) scale(0.65); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes tool-right-entrance {
+  from { opacity: 0; transform: translateX(65px) rotate(22deg); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes disclaimer-entrance {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes cta-entrance {
+  from { opacity: 0; transform: translateY(40px); }
+  to { opacity: 1; transform: none; }
+}
+
+[data-phase="correct"] .drag-tile {
+  transform-origin: 298px 267px;
+  animation: match-tile 650ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+[data-phase="wrong"] .drag-tile,
+[data-phase="wrong"] .drag-icon {
+  transform-origin: var(--piece-half-x) var(--piece-half-y);
+  animation: wrong-drop-return 700ms ease-in-out both;
+}
+
+[data-phase="correct"] .drag-icon {
+  transform-origin: 80px var(--icon-half-height);
+  animation: match-icon 650ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+[data-phase="correct"] .target-glow[data-highlight="true"],
+[data-phase="correct"][data-task="0"] [data-tool-art="0"],
+[data-phase="correct"][data-task="1"] [data-tool-art="1"],
+[data-phase="correct"][data-task="2"] [data-tool-art="2"] {
+  animation: correct-tool-bounce 650ms ease-out both;
+}
+
+.hand-guide {
+  visibility: hidden;
+  --hand-start-x: 530px;
+  --hand-start-y: 907px;
+  --hand-end-x: 286px;
+  --hand-end-y: 1450px;
+}
+
+[data-task="1"] .hand-guide {
+  --hand-end-x: 530px;
+}
+
+[data-task="2"] .hand-guide {
+  --hand-end-x: 774px;
+}
+
+.hand-guide[data-guiding="true"] {
+  visibility: visible;
+  animation: guide-drag 2.2s ease-in-out infinite both;
+}
+
+[data-phase="complete"] [data-tool-art] {
+  animation: completion-tool 700ms ease-out both;
+}
+
+[data-phase="complete"] .target-glow {
+  animation: completion-tool 700ms ease-out both, completion-glow 900ms ease-in-out 2 both;
+}
+
+[data-phase="complete"] [data-tool-art="1"],
+[data-phase="complete"] [data-tool-glow="1"] {
+  animation-delay: 100ms;
+}
+
+[data-phase="complete"] [data-tool-art="2"],
+[data-phase="complete"] [data-tool-glow="2"] {
+  animation-delay: 200ms;
+}
+
+[data-phase="complete"] .task-art {
+  animation: completion-card 650ms ease-out both;
+}
+
+[data-visible="false"] .hand-guide,
+[data-visible="false"] .task-art,
+[data-visible="false"] .drag-tile,
+[data-visible="false"] .drag-icon,
+[data-visible="false"] [data-tool-art],
+[data-visible="false"] .target-glow {
+  animation-play-state: paused;
+}
+
+@keyframes completion-tool {
+  0%, 100% { transform: none; }
+  40% { transform: translateY(-28px) scale(1.1); }
+  70% { transform: translateY(5px) scale(0.98); }
+}
+
+@keyframes completion-glow {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.65; }
+}
+
+@keyframes completion-card {
+  from { opacity: 0.14; scale: 0.97; }
+  to { opacity: 0.14; scale: 1; }
+}
+
+@keyframes match-tile {
+  0% {
+    transform: translate(calc(var(--drag-x) - 298px), calc(var(--drag-y) - 267px)) scale(1);
+    opacity: 1;
+  }
+  72%, 100% {
+    transform: translate(calc(var(--drop-x) - 298px), calc(var(--drop-y) - 267px)) scale(0.22);
+    opacity: 0;
+  }
+}
+
+@keyframes match-icon {
+  0% {
+    transform: translate(calc(var(--drag-x) - 80px), calc(var(--drag-y) - var(--icon-half-height))) scale(1);
+    opacity: 1;
+  }
+  72%, 100% {
+    transform: translate(calc(var(--drop-x) - 80px), calc(var(--drop-y) - var(--icon-half-height))) scale(0.35);
+    opacity: 0;
+  }
+}
+
+@keyframes correct-tool-bounce {
+  0%, 100% { transform: none; }
+  45% { transform: translateY(-36px) scale(1.12); }
+  72% { transform: translateY(5px) scale(0.97); }
+}
+
+@keyframes guide-drag {
+  0%, 15%, 100% {
+    transform: translate(var(--hand-start-x), var(--hand-start-y));
+    opacity: 1;
+  }
+  62%, 77% {
+    transform: translate(var(--hand-end-x), var(--hand-end-y));
+    opacity: 1;
+  }
+  85% {
+    transform: translate(var(--hand-end-x), var(--hand-end-y));
+    opacity: 0;
+  }
+  86%, 92% {
+    transform: translate(var(--hand-start-x), var(--hand-start-y));
+    opacity: 0;
+  }
+}
+
+@keyframes wrong-drop-return {
+  0%, 42% {
+    transform: translate(calc(var(--drag-x) - var(--piece-half-x)), calc(var(--drag-y) - var(--piece-half-y)));
+    opacity: 1;
+  }
+  12%, 32% {
+    transform: translate(calc(var(--drag-x) - var(--piece-half-x) - 20px), calc(var(--drag-y) - var(--piece-half-y)));
+    opacity: 1;
+  }
+  22% {
+    transform: translate(calc(var(--drag-x) - var(--piece-half-x) + 20px), calc(var(--drag-y) - var(--piece-half-y)));
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(540px - var(--piece-half-x)), calc(917px - var(--piece-half-y))) scale(0.55);
+    opacity: 0;
+  }
+}
+
+@keyframes wrong-card-recover {
+  0%, 42% { opacity: 0.14; }
+  100% { opacity: 1; }
+}
