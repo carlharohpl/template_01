@@ -122,7 +122,74 @@ Input-driven mechanics remain JavaScript: preserve scratch coordinate/hit testin
 - Entrance ease-out/tuned cubic-bezier; rotation linear; sway/pulse ease-in-out. Match loop endpoint poses AND velocities. Starting guides: main 450-900ms, support 250-500ms, stagger 60-140ms; tune to artwork/travel. CTA stays 1.6s. Decoration cannot delay essential input.
 - Short pointer handlers; avoid whole-scene rerenders/layout churn, separate reads/writes, capture where needed, handle release/cancel. Scope gesture/scroll suppression to play surface; preserve synchronous native audio unlock/MRAID. Invisible controls cannot intercept taps.
 - Target 60fps/~16.7ms on supported 60Hz devices; profile lower-powered hardware, bound particles/effects/textures/paint. Fix stutter without losing feedback/gameplay; CSS compatibility fallbacks stay in index.css.
-- Confetti: plain divs, stable per-instance `--x/--y/--rotate/--duration/--delay`, shared keyframes. Burst `pointer-events-none overflow-visible`; only screen edges clip, not canvas/letterbox. Tune origin/count/colors/sizes/timing; cleanup covers longest particle.
+
+### STRICTLY REQUIRED: reusable fireworks-style confetti
+
+This replaces the previous confetti recipe. When confetti is requested or its implementation is explicitly in scope, use this specification; change defaults only when explicitly requested. Documentation reuse alone does not activate a celebration. Empty/no-confetti projects create no particles, listeners, or timers for this effect.
+
+**Project settings: replace these three fields for each project.** Use the supplied or already-established flow; clarify an unresolved trigger/completion action before wiring it.
+
+- Trigger: `[WHEN THE CELEBRATION SHOULD START]`.
+- Colors: `[BRAND HEX COLORS OR MATCH EXISTING GAMEPLAY LAYOUT]`; resolve using the mandatory palette rule below.
+- On completion: `[CONTINUE THE FLOW OR REMOVE THE EFFECT]`.
+
+**Visual contract:** five powerful outward bursts of small rectangular confetti, followed by slow descent, rotation, and gradual fading. Play ONCE per trigger: no continuous shower, looping, or automatic replay. An explicit request for this effect authorizes its plain DOM rectangles and colors selected under the palette rule; it does not authorize unrelated artwork or UI.
+
+**STRICT palette matching:** confetti MUST visually match the current gameplay layout and branding. Use explicitly supplied confetti/brand colors first; otherwise derive the palette from the project's actual primary and accent colors in its existing styles, theme, or supplied gameplay artwork. Prefer existing colors that remain visible against the celebration's background. Store the resolved hex colors in the single configuration object and snapshot that palette once per celebration; do not recolor active particles on rerender, resize, or orientation change. This project-specific palette selection is required and needs no separate approval when the colors are already established. Never carry another project's colors into a reused setup or automatically apply the example palette just because no hex list was supplied. Use the fallback below ONLY when neither an explicit palette nor a usable existing gameplay/brand palette is available.
+
+**One configuration object:** keep ALL adjustable values below together, including count, origins, delays, palette, variation constants, motion stops, overlap policy, and bounded fallback allowance. Keep lifecycle control separate. CSS custom properties carry configuration values; motion declarations/keyframes remain ONLY in `src/index.css` under section 5. Never scatter tunable values across handlers/components or use inline animation declarations.
+
+| Setting | Required default |
+| --- | --- |
+| Particle count | `260` |
+| Particles per burst | `[100, 40, 40, 40, 40]` |
+| Origins, viewport percentages | `[{ x: 50, y: 42 }, { x: 18, y: 26 }, { x: 82, y: 26 }, { x: 30, y: 58 }, { x: 70, y: 58 }]` |
+| Burst delays, milliseconds | `[0, 180, 340, 520, 700]` |
+| Fallback palette, only when no project palette is available | `["#0d3949", "#d79a4c", "#f5dfad", "#4a9297"]` |
+| Overlap | Disabled unless explicitly configured |
+
+Validate matching burst-array lengths, positive counts, a nonempty palette, finite nonnegative delays/positive durations, and `particleCount === sum(particlesPerBurst)`. Do not silently reduce the five bursts or 260 particles to mask performance problems.
+
+**Deterministic particles:** generate values ONCE per celebration, using zero-based global particle index `i` across all bursts and zero-based `localIndex` within each burst. No `Math.random()`, per-frame generation, or regeneration on rerender/resize/orientation change. `firstBurst` means burst index `0`.
+
+| Value | Formula |
+| --- | --- |
+| Angle | `angle = localIndex / particlesInBurst * 2 * Math.PI` |
+| Horizontal displacement `x` | `cos(angle) * ((firstBurst ? 36 : 24) + (i % 4) * 8)` in `vw` |
+| Vertical displacement `y` | `sin(angle) * (26 + (i % 3) * 10)` in `dvh` |
+| Base width | `8 + (i % 10)` px |
+| Base height | `12 + (i % 13)` px |
+| Rotation `r` | `((i * 83) % 1080) - 540` degrees |
+| Delay | `burstDelay + (i % 4) * 15` ms |
+| Duration | `3300 + (i % 5) * 180` ms |
+| Color | `palette[i % palette.length]` |
+
+Scale particle dimensions with the existing project UI scale: rendered width `max(2px, baseWidth * uiScale)` and height `max(3px, baseHeight * uiScale)`. Make that existing scale available to the effect without adding a second scaling hook or scaling its viewport container. Origins/travel stay in viewport units; never scale them again. Viewport/unit and size updates must not regenerate particles, reset animation progress, or restart the celebration.
+
+**Exact CSS motion:** `x`/`y` below are displacements from each burst origin, and `r` is the particle rotation. Use linear timing except the outgoing easing at 0%; one iteration and `animation-fill-mode: both`. The 3% stop changes opacity only; transform continues interpolating toward 18%.
+
+| Stop | Opacity | Transform | Outgoing easing |
+| --- | --- | --- | --- |
+| 0% | `0` | `translate(0, 0) rotate(0deg) scale(0.2)` | `cubic-bezier(0.12, 0.8, 0.2, 1)` |
+| 3% | `1` | No transform override | Linear |
+| 18% | `1` | `translate(x, y) rotate(r * 0.6)` | Linear |
+| 45% | `0.95` | `translate(x * 1.04, y + 9dvh) rotate(r) scaleX(0.8)` | Linear |
+| 75% | `0.5` | `translate(x * 1.08, y + 25dvh) rotate(r * 1.35)` | Linear |
+| 100% | `0` | `translate(x * 1.12, y + 45dvh) rotate(r * 1.7) scaleX(0.7)` | End |
+
+Implement the formulas as valid CSS custom properties/`calc()` expressions or precomputed CSS values; the table is mathematical notation, not literal CSS function syntax. Preserve section 5's identical motion under both reduced-motion preferences.
+
+**Integration and lifecycle are mandatory:**
+
+- Follow the existing architecture. Use lightweight plain DOM particles with stable celebration/particle keys and custom properties for origin, dimensions, color, displacement, rotation, delay, and duration. No particle libraries, canvas replacement, JS visual frame loops, or per-particle React components. A reusable effect component may own configuration/markup; its controller owns trigger/active/completion state separately.
+- Mount across the viewport OUTSIDE transformed/scaled gameplay content. Use a viewport-sized overlay with `pointer-events: none` and `aria-hidden="true"`; no focusable particles. Clip ONLY at viewport boundaries, never at burst origins, the design canvas, or letterboxing. Keep CTA hit areas, focus, shared MRAID routing, and gameplay input uninterrupted.
+- Start immediately on the configured trigger with its scheduled burst delays; add no artificial startup wait. Guard each trigger identity so rerenders, StrictMode effect replay, resize, orientation changes, and visibility changes cannot replay it. Prepare configuration ahead of time where possible. Ignore extra triggers while active unless overlap is explicitly configured; do not create a backlog or silently restart the active effect.
+- Pause CSS animations INCLUDING their delays while the page or ad is inactive, using existing document/page/MRAID viewability handling. Pause the completion/fallback clock too, then resume the SAME particles and remaining active time. An initially inactive trigger starts paused. Never finish or remove an active celebration merely because wall time passed while hidden.
+- Derive total lifetime from `max(particle.delay + particle.duration)` across the actual particles: **4765 ms of active time with these defaults**. Clean up after the longest particle finishes; never complete on the first particle's `animationend`. Use matching-run event guards plus a bounded fallback based on that lifetime and a configured finite allowance for missing events. Completion/cleanup must run once even when events and timers race.
+- On normal completion, remove particles and perform the configured completion action once. On scene cancellation/unmount, cancel timers/listeners/pending work and invalidate stale callbacks; do not advance flow through an obsolete completion callback. Release per-run references. Preserve unrelated scene timing and authorized motion.
+- Add NO sounds unless supplied AND explicitly requested. Existing gameplay/scene SFX retain their own owners, activation, timing, overlap, and cleanup; confetti never adds or duplicates a cue.
+
+**Required verification:** check palette consistency with the gameplay layout/branding and particle visibility against its background, the real trigger and all five burst counts/origins/delays, deterministic values, outward spread, slow descent, rotation, fade, scaled size minimums, and exact motion timings. Test portrait/landscape, resize mid-effect, both motion preferences, duplicate triggers/rerenders, overlap prevention, hidden/resume during delays AND motion, initially inactive triggers, longest-particle cleanup, missing/duplicate completion events, cancellation/unmount, no stale callbacks, and uninterrupted CTA interaction. Profile on available target browsers/devices, including iOS/AppLovin when relevant; report unavailable host/device coverage. Verify source and authorized exports without introducing demo UI into an empty project.
 
 ## 6. Authorized audio: inspect, preserve, optimize
 
